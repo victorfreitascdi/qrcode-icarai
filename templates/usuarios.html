@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Funcionários - Centro de Imagem Icaraí{% endblock %}
+
+{% block content %}
+<div class="container mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0"><i class="bi bi-people me-2"></i>Gerenciar Funcionários</h4>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNovoFuncionario">
+            <i class="bi bi-person-plus me-1"></i>Novo Funcionário
+        </button>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Nome</th>
+                            <th>Usuário</th>
+                            <th>Função</th>
+                            <th>Criado em</th>
+                            <th class="text-center">QR Code</th>
+                            <th class="text-center">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td class="align-middle fw-bold">{{ user.nome }}</td>
+                            <td class="align-middle text-muted">{{ user.username }}</td>
+                            <td class="align-middle">
+                                {% if user.role == 'admin' %}
+                                <span class="badge bg-danger">Administrador</span>
+                                {% else %}
+                                <span class="badge bg-primary">Funcionário</span>
+                                {% endif %}
+                            </td>
+                            <td class="align-middle small text-muted">{{ user.created_at }}</td>
+                            <td class="text-center align-middle">
+                                <a href="{{ url_for('qrcode_image', user_id=user.id) }}" target="_blank">
+                                    <img src="{{ url_for('qrcode_image', user_id=user.id) }}"
+                                         class="qrcode-preview" style="max-width: 60px;"
+                                         alt="QR Code {{ user.nome }}">
+                                </a>
+                            </td>
+                            <td class="text-center align-middle">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('qrcode_download', user_id=user.id) }}"
+                                       class="btn btn-outline-primary" title="Download QR Code">
+                                        <i class="bi bi-download"></i>
+                                    </a>
+                                    <a href="{{ url_for('qrcode_image', user_id=user.id) }}"
+                                       target="_blank" class="btn btn-outline-secondary" title="Ampliar">
+                                        <i class="bi bi-zoom-in"></i>
+                                    </a>
+                                    {% if user.role != 'admin' %}
+                                    <button type="button" class="btn btn-outline-danger"
+                                            onclick="confirmarExclusao({{ user.id }}, '{{ user.nome }}')"
+                                            title="Excluir">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalNovoFuncionario" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-person-plus me-2"></i>Novo Funcionário</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('usuario_criar') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="nome" class="form-label">Nome completo</label>
+                        <input type="text" class="form-control" id="nome" name="nome"
+                               placeholder="Ex: João da Silva" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Nome de usuário</label>
+                        <input type="text" class="form-control" id="username" name="username"
+                               placeholder="Ex: joao.silva" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Senha</label>
+                        <input type="password" class="form-control" id="password" name="password"
+                               placeholder="Defina uma senha" required minlength="4">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg me-1"></i>Criar Funcionário
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<form id="formExcluir" method="POST" style="display: none;"></form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function confirmarExclusao(userId, nome) {
+    if (confirm('Tem certeza que deseja excluir o funcionário "' + nome + '"?\n\nTodos os dados de escaneamento serão perdidos.')) {
+        var form = document.getElementById('formExcluir');
+        form.action = '/usuarios/' + userId + '/excluir';
+        form.submit();
+    }
+}
+</script>
+{% endblock %}

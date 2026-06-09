@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}QR Code - Centro de Imagem Icaraí{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1a5276;
+            --primary-light: #2980b9;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --bg: #f4f6f9;
+        }
+        body { background-color: var(--bg); font-family: 'Segoe UI', system-ui, sans-serif; }
+        .navbar-brand img { height: 35px; }
+        .card { border: none; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+        .card-stat { border-left: 4px solid var(--primary); }
+        .card-stat .stat-number { font-size: 2.5rem; font-weight: 700; color: var(--primary); }
+        .btn-primary { background-color: var(--primary); border-color: var(--primary); }
+        .btn-primary:hover { background-color: var(--primary-light); }
+        .table-hover tbody tr:hover { background-color: rgba(26,82,118,0.04); }
+        .badge-role-admin { background-color: var(--danger); }
+        .badge-role-funcionario { background-color: var(--primary-light); }
+        .qrcode-preview { max-width: 200px; border: 3px solid #eee; border-radius: 8px; }
+        .navbar { background: linear-gradient(135deg, var(--primary), var(--primary-light)); }
+        .flash-messages { position: fixed; top: 70px; right: 20px; z-index: 999; min-width: 300px; }
+        .medal-gold { color: #f1c40f; }
+        .medal-silver { color: #95a5a6; }
+        .medal-bronze { color: #cd7f32; }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    {% if current_user.is_authenticated %}
+    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="{{ url_for('dashboard') }}">
+                <i class="bi bi-qr-code-scan me-2"></i>Centro de Imagem Icaraí
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('dashboard') }}">
+                            <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                        </a>
+                    </li>
+                    {% if current_user.is_admin() %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('usuarios') }}">
+                            <i class="bi bi-people me-1"></i>Funcionários
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('configuracoes') }}">
+                            <i class="bi bi-gear me-1"></i>Configurações
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+                <div class="navbar-text text-white me-3">
+                    <i class="bi bi-person-circle me-1"></i>{{ current_user.nome }}
+                    {% if current_user.is_admin() %}
+                    <span class="badge bg-danger ms-1">Admin</span>
+                    {% endif %}
+                </div>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-light btn-sm">
+                    <i class="bi bi-box-arrow-right me-1"></i>Sair
+                </a>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <div class="flash-messages">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

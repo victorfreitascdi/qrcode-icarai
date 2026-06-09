@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Configurações - Centro de Imagem Icaraí{% endblock %}
+
+{% block content %}
+<div class="container mb-5">
+    <h4 class="fw-bold mb-4"><i class="bi bi-gear me-2"></i>Configurações</h4>
+
+    <div class="card mb-4">
+        <div class="card-header bg-white fw-bold">
+            <i class="bi bi-link-45deg me-2"></i>URL do Servidor (OBRIGATORIO)
+        </div>
+        <div class="card-body">
+            <form method="POST">
+                <div class="mb-3">
+                    <label for="base_url" class="form-label">
+                        Endereco publico do sistema
+                    </label>
+                    <input type="text" class="form-control" id="base_url"
+                           name="base_url"
+                           value="{{ base_url }}"
+                           placeholder="Ex: http://192.168.0.170:5000"
+                           required>
+                    <div class="form-text">
+                        <strong>Este e o endereco que sera codificado nos QR Codes.</strong><br>
+                        Deve ser um endereco acessivel pelo celular do cliente. Nao use "localhost".<br><br>
+                        <u>Opcoes:</u><br>
+                        <strong>Mesma rede WiFi:</strong> use o IP deste computador, ex: <code>http://192.168.0.170:5000</code><br>
+                        <strong>Internet (Recomendado):</strong> contrate um servico como Railway, Render ou PythonAnywhere
+                        e coloque o dominio: <code>https://seu-app.up.railway.app</code>
+                    </div>
+                </div>
+
+                <hr>
+
+                <div class="mb-3">
+                    <label for="google_review_url" class="form-label">
+                        Link da pagina de avaliacao da clinica no Google
+                    </label>
+                    <input type="url" class="form-control" id="google_review_url"
+                           name="google_review_url"
+                           value="{{ google_review_url }}"
+                           placeholder="https://g.page/r/SEU-ID/review"
+                           required>
+                    <div class="form-text">
+                        Link para onde os clientes serao redirecionados ao escanear o QR Code.
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>Salvar Configuracoes
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header bg-white fw-bold">
+            <i class="bi bi-wifi me-2"></i>IPs detectados nesta maquina
+        </div>
+        <div class="card-body">
+            <p>Use um destes IPs no campo <strong>URL do Servidor</strong> se estiver na mesma rede WiFi:</p>
+            <div id="local-ips" class="alert alert-info">
+                <i class="bi bi-hourglass-split me-2"></i>Detectando...
+            </div>
+            <small class="text-muted">
+                O celular do cliente deve estar conectado na <strong>mesma rede WiFi</strong> que este computador.
+                O firewall do Windows pode precisar liberar a porta 5000.
+            </small>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-white fw-bold">
+            <i class="bi bi-info-circle me-2"></i>Como encontrar o link de avaliacao do Google
+        </div>
+        <div class="card-body">
+            <ol class="mb-0">
+                <li class="mb-2">Abra o Google Maps e pesquise por <strong>"Centro de Imagem Icarai"</strong>.</li>
+                <li class="mb-2">Clique no perfil da clinica.</li>
+                <li class="mb-2">Role ate a secao de avaliacoes e clique em <strong>"Escrever uma avaliacao"</strong>.</li>
+                <li class="mb-2">Copie a URL da pagina que abrir — sera algo como:<br>
+                    <code>https://g.page/r/XXXXXX/review</code> ou
+                    <code>https://search.google.com/local/writereview?placeid=XXXXXX</code>
+                </li>
+                <li>Cole a URL no campo acima e salve.</li>
+            </ol>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(async () => {
+    const div = document.getElementById('local-ips');
+    try {
+        const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+        pc.createDataChannel('');
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        const candidates = [];
+        pc.onicecandidate = (e) => {
+            if (e.candidate) candidates.push(e.candidate);
+        };
+        await new Promise(r => { pc.onicegatheringstatechange = () => { if (pc.gatheringState === 'complete') r(); }; });
+        pc.close();
+        const ips = [...new Set(candidates.map(c => {
+            const m = c.candidate.match(/(\d+\.\d+\.\d+\.\d+)/);
+            return m ? m[1] : null;
+        }).filter(Boolean))];
+        if (ips.length) {
+            div.innerHTML = ips.map(ip =>
+                `<code>http://${ip}:5000</code>`
+            ).join('<br>') + '<br><small class="text-muted mt-1 d-block">Clique no IP para copiar e cole no campo acima.</small>';
+            div.querySelectorAll('code').forEach(el => {
+                el.style.cursor = 'pointer';
+                el.title = 'Clique para copiar';
+                el.onclick = () => {
+                    navigator.clipboard.writeText(el.textContent).then(() => {
+                        el.style.background = '#27ae60';
+                        el.style.color = 'white';
+                        document.getElementById('base_url').value = el.textContent;
+                    });
+                };
+            });
+        } else {
+            div.innerHTML = '<i class="bi bi-exclamation-triangle me-2"></i>Nao foi possivel detectar os IPs. Digite manualmente o IP da maquina.';
+        }
+    } catch {
+        div.innerHTML = '<i class="bi bi-exclamation-triangle me-2"></i>Erro ao detectar. Execute <code>ipconfig</code> no terminal e use o Endereco IPv4.';
+    }
+})();
+</script>
+{% endblock %}

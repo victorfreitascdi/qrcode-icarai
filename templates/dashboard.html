@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Centro de Imagem Icaraí{% endblock %}
+
+{% block content %}
+<div class="container mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <h4 class="fw-bold mb-0"><i class="bi bi-speedometer2 me-2"></i>Dashboard de Avaliações</h4>
+        <div class="btn-group">
+            <a href="?days=7" class="btn btn-outline-secondary btn-sm {% if days == 7 %}active{% endif %}">7 dias</a>
+            <a href="?days=15" class="btn btn-outline-secondary btn-sm {% if days == 15 %}active{% endif %}">15 dias</a>
+            <a href="?days=30" class="btn btn-outline-secondary btn-sm {% if days == 30 %}active{% endif %}">30 dias</a>
+            <a href="?days=90" class="btn btn-outline-secondary btn-sm {% if days == 90 %}active{% endif %}">90 dias</a>
+            <a href="?days=365" class="btn btn-outline-secondary btn-sm {% if days == 365 %}active{% endif %}">1 ano</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card card-stat p-3">
+                <div class="text-muted small">TOTAL DE AVALIAÇÕES</div>
+                <div class="stat-number">{{ total_scans }}</div>
+                <div class="text-muted small">nos últimos {{ days }} dias</div>
+            </div>
+        </div>
+        {% if current_user.is_admin() %}
+        <div class="col-md-3">
+            <div class="card card-stat p-3">
+                <div class="text-muted small">FUNCIONÁRIOS ATIVOS</div>
+                <div class="stat-number">{{ all_users|selectattr('role', 'equalto', 'funcionario')|list|length }}</div>
+                <div class="text-muted small">com QR Code próprio</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-stat p-3">
+                <div class="text-muted small">MÉDIA DIÁRIA</div>
+                <div class="stat-number">
+                    {% if days > 0 and total_scans > 0 %}
+                        {{ (total_scans / days)|round(1) }}
+                    {% else %}0{% endif %}
+                </div>
+                <div class="text-muted small">avaliações/dia</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-stat p-3">
+                <div class="text-muted small">MELHOR FUNCIONÁRIO</div>
+                <div class="stat-number" style="font-size: 1.4rem;">
+                    {% if scans_data and scans_data[0].total_scans > 0 %}
+                        <i class="bi bi-trophy-fill medal-gold me-1"></i>{{ scans_data[0].nome }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header bg-white fw-bold">
+            <i class="bi bi-bar-chart-fill me-2"></i>Ranking de Avaliações por Funcionário
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width:60px">#</th>
+                            <th>Funcionário</th>
+                            <th>Usuário</th>
+                            <th class="text-center">Total de Avaliações</th>
+                            <th class="text-center">QR Code</th>
+                            <th class="text-center">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in scans_data %}
+                        <tr>
+                            <td class="text-center align-middle">
+                                {% if loop.index == 1 %}
+                                    <i class="bi bi-trophy-fill medal-gold fs-5"></i>
+                                {% elif loop.index == 2 %}
+                                    <i class="bi bi-trophy-fill medal-silver fs-5"></i>
+                                {% elif loop.index == 3 %}
+                                    <i class="bi bi-trophy-fill medal-bronze fs-5"></i>
+                                {% else %}
+                                    <span class="text-muted">{{ loop.index }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="align-middle fw-bold">{{ row.nome }}</td>
+                            <td class="align-middle text-muted">{{ row.username }}</td>
+                            <td class="text-center align-middle">
+                                <span class="badge bg-primary fs-6">{{ row.total_scans }}</span>
+                            </td>
+                            <td class="text-center align-middle">
+                                <a href="{{ url_for('qrcode_image', user_id=row.id) }}" target="_blank">
+                                    <img src="{{ url_for('qrcode_image', user_id=row.id) }}"
+                                         class="qrcode-preview" style="max-width: 60px;"
+                                         alt="QR Code {{ row.nome }}">
+                                </a>
+                            </td>
+                            <td class="text-center align-middle">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('qrcode_download', user_id=row.id) }}"
+                                       class="btn btn-outline-primary" title="Download QR Code">
+                                        <i class="bi bi-download"></i>
+                                    </a>
+                                    <a href="{{ url_for('qrcode_image', user_id=row.id) }}"
+                                       target="_blank" class="btn btn-outline-secondary" title="Ampliar">
+                                        <i class="bi bi-zoom-in"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">
+                                Nenhum dado de avaliação disponível.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {% if current_user.is_admin() and recent_scans %}
+    <div class="card">
+        <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-list-ul me-2"></i>Últimos Escaneamentos</span>
+            <span class="badge bg-secondary">{{ recent_scans|length }} registros</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="table-light sticky-top">
+                        <tr>
+                            <th>Data/Hora</th>
+                            <th>Funcionário</th>
+                            <th>IP</th>
+                            <th>Dispositivo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for scan in recent_scans %}
+                        <tr>
+                            <td class="small">{{ scan.scanned_at }}</td>
+                            <td class="fw-bold">{{ scan.user_nome }}</td>
+                            <td class="small text-muted">{{ scan.ip_address or '-' }}</td>
+                            <td class="small text-muted text-truncate" style="max-width:300px;">
+                                {{ scan.user_agent or '-' }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
